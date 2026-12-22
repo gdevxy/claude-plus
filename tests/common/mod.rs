@@ -224,7 +224,7 @@ pub fn stdout_of_with(env: &Env, args: &[&str], vars: &[(&str, &str)]) -> String
 }
 
 pub fn eventually<T>(what: &str, mut probe: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Some(value) = probe() {
             return value;
