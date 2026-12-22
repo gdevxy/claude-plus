@@ -307,8 +307,51 @@ mod tests {
     #[test]
     fn bundled_table_parses() {
         let table = PriceTable::bundled();
-        assert_eq!(table.version(), "2026-10-10");
+        assert_eq!(table.version(), "2026-12-22");
         assert!(table.knows("claude-opus-5-5"));
+    }
+
+    #[test]
+    fn bundled_rates_match_the_published_table() {
+        let table = PriceTable::bundled();
+        let million = 1_000_000;
+        let columns = [
+            tokens(million, 0, 0, 0, 0),
+            tokens(0, 0, 0, million, 0),
+            tokens(0, 0, 0, 0, million),
+            tokens(0, 0, million, 0, 0),
+            tokens(0, million, 0, 0, 0),
+        ];
+        for (model, published) in [
+            ("claude-fable-5-2", [8.0, 10.0, 16.0, 0.2, 40.0]),
+            ("claude-mythos-5-2", [8.0, 10.0, 16.0, 0.2, 40.0]),
+            ("claude-fable-5-1", [10.0, 12.5, 20.0, 0.25, 50.0]),
+            ("claude-mythos-5-1", [10.0, 12.5, 20.0, 0.25, 50.0]),
+            ("claude-fable-5", [10.0, 12.5, 20.0, 1.0, 50.0]),
+            ("claude-mythos-5", [10.0, 12.5, 20.0, 1.0, 50.0]),
+            ("claude-opus-5-6", [4.0, 5.0, 8.0, 0.2, 20.0]),
+            ("claude-opus-5-5", [4.0, 5.0, 8.0, 0.2, 20.0]),
+            ("claude-opus-5", [5.0, 6.25, 10.0, 0.5, 25.0]),
+            ("claude-opus-4-8", [5.0, 6.25, 10.0, 0.5, 25.0]),
+            ("claude-opus-4-7", [5.0, 6.25, 10.0, 0.5, 25.0]),
+            ("claude-opus-4-6", [5.0, 6.25, 10.0, 0.5, 25.0]),
+            ("claude-opus-4-5", [5.0, 6.25, 10.0, 0.5, 25.0]),
+            ("claude-opus-4-1", [15.0, 18.75, 30.0, 1.5, 75.0]),
+            ("claude-opus-4", [15.0, 18.75, 30.0, 1.5, 75.0]),
+            ("claude-sonnet-5-6", [2.0, 2.5, 4.0, 0.1, 10.0]),
+            ("claude-sonnet-5-5", [2.0, 2.5, 4.0, 0.1, 10.0]),
+            ("claude-sonnet-5", [2.0, 2.5, 4.0, 0.2, 10.0]),
+            ("claude-sonnet-4-6", [3.0, 3.75, 6.0, 0.3, 15.0]),
+            ("claude-sonnet-4-5", [3.0, 3.75, 6.0, 0.3, 15.0]),
+            ("claude-sonnet-4", [3.0, 3.75, 6.0, 0.3, 15.0]),
+            ("claude-haiku-5-5", [0.1, 0.125, 0.2, 0.01, 0.5]),
+            ("claude-haiku-4-5", [1.0, 1.25, 2.0, 0.1, 5.0]),
+        ] {
+            for (column, expected) in columns.iter().zip(published) {
+                let cost = table.base_cost(model, column).unwrap();
+                assert!(close(cost, expected), "{model}: {cost} is not {expected}");
+            }
+        }
     }
 
     #[test]
@@ -471,6 +514,6 @@ mod tests {
             .unwrap();
         assert!(close(cost, 1.0));
         assert!(table.knows("claude-sonnet-5-5"));
-        assert_eq!(table.version(), "2026-10-10+local");
+        assert_eq!(table.version(), "2026-12-22+local");
     }
 }

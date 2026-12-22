@@ -31,12 +31,57 @@ impl Store {
         Ok(reconciliation)
     }
 
+    pub fn unpriced_sessions(&self) -> Result<Vec<(String, String)>> {
+        let mut statement = self.conn.prepare_cached(
+            "SELECT model, session_id FROM requests WHERE cost_usd IS NULL
+             UNION SELECT model, session_id FROM adjustments WHERE cost_usd IS NULL",
+        )?;
+        let rows = statement.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn reconciliation_summary(&self) -> Result<Reconciliation> {
         summary(&self.conn)
     }
 }
 
 impl Writer<'_> {
+    pub fn price_unpriced_requests(
+        &mut self,
+        prices: &PriceTable,
+        models: &[String],
+    ) -> Result<()> {
+        let mut unpriced = self.tx.prepare_cached(
+            "SELECT key, input, output, thinking, cache_read, cache_write_5m, cache_write_1h
+             FROM requests WHERE cost_usd IS NULL AND model = ?1",
+        )?;
+        let mut update = self
+            .tx
+            .prepare_cached("UPDATE requests SET cost_usd = ?2 WHERE key = ?1")?;
+        for model in models {
+            let requests = unpriced
+                .query_map([model], |r| {
+                    let count = |index| r.get::<_, i64>(index).map(|n| n as u64);
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        TokenCounts {
+                            input: count(1)?,
+                            output: count(2)?,
+                            thinking: count(3)?,
+                            cache_read: count(4)?,
+                            cache_write_5m: count(5)?,
+                            cache_write_1h: count(6)?,
+                        },
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            for (key, tokens) in requests {
+                update.execute(params![key, prices.cost(model, &tokens)])?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn reconcile(&mut self, prices: &PriceTable) -> Result<Reconciliation> {
         rebuild(&self.tx, prices)
     }

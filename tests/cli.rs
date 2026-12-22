@@ -53,7 +53,7 @@ fn doctor_checks_setup() {
         .stdout(predicate::str::contains("4 transcript files"))
         .stdout(predicate::str::contains("1 unparsable line"))
         .stdout(predicate::str::contains("cleanupPeriodDays: 30 (default)"))
-        .stdout(predicate::str::contains("Anthropic's 2026-10-10"))
+        .stdout(predicate::str::contains("Anthropic's 2026-12-22"))
         .stdout(predicate::str::contains("Cross-check:"));
 }
 
@@ -146,7 +146,7 @@ fn doctor_output_is_exact() {
   Mod:         not installed, run claude-plus install
   Account:     none seen yet
   Login:       no .claude.json yet (never signed in)
-  Prices:      Anthropic's 2026-10-10
+  Prices:      Anthropic's 2026-12-22
   Desktop:     none found in {desktop}
   Imported:    5 requests in 4 files · 1 unparsable line
   Cross-check: 1 session · transcripts $0.0012 · Claude Code $0.0123 · reconciled $0.0123
@@ -213,6 +213,24 @@ fn unpriced_models_are_surfaced() {
     assert!(stats.contains("$0.0000 (+1 unpriced)"), "{stats}");
     let total_row = stats.lines().find(|line| line.contains("Total")).unwrap();
     assert!(total_row.contains("(+1 unpriced)"), "{total_row}");
+}
+
+#[test]
+fn stored_requests_get_a_price_once_their_model_has_one() {
+    let env = env();
+    write_unpriced_transcript(&env);
+    cmd(&env, &["import"]).assert().success();
+    std::fs::write(
+        env.plus.join("prices.toml"),
+        "[models.claude-mystery-9]\ninput = 1000000\noutput = 2000000\ncache_read = 1\n\n[models.claude-opus-5-5]\ninput = 900\noutput = 900\ncache_read = 900\n",
+    )
+    .unwrap();
+    assert_eq!(
+        stdout_of(&env, &["import"]),
+        "✻ Imported 0 lines from 0 changed files · 0 new requests · 0 unparsable lines\n  History: 6 requests across 3 sessions · $3.08 priced\n"
+    );
+    let doctor = stdout_of(&env, &["doctor"]);
+    assert!(!doctor.contains("Unpriced:"), "{doctor}");
 }
 
 #[test]
@@ -378,7 +396,7 @@ fn doctor_header(env: &Env, transcript_files: u64, imported: &str) -> String {
   Mod:         not installed, run claude-plus install
   Account:     none seen yet
   Login:       no .claude.json yet (never signed in)
-  Prices:      Anthropic's 2026-10-10
+  Prices:      Anthropic's 2026-12-22
   Desktop:     none found in {desktop}
   Imported:    {imported}
 ",
@@ -474,7 +492,7 @@ fn doctor_on_a_fresh_home_creates_nothing() {
   Mod:         not installed, run claude-plus install
   Account:     none seen yet
   Login:       no .claude.json yet (never signed in)
-  Prices:      Anthropic's 2026-10-10
+  Prices:      Anthropic's 2026-12-22
   Desktop:     none found in {desktop}
   Database:    not created yet, run claude-plus import
 ",
@@ -1199,7 +1217,7 @@ fn doctor_reports_the_account_login_and_prices() {
     at(&env, &["import"], MID_MONTH);
     let out = stdout_of(&env, &["doctor"]);
     assert!(
-        out.contains("  Account:     Acme · Enterprise (oauth:work)\n  Login:       signed in\n  Prices:      Anthropic's 2026-10-10\n"),
+        out.contains("  Account:     Acme · Enterprise (oauth:work)\n  Login:       signed in\n  Prices:      Anthropic's 2026-12-22\n"),
         "{out}"
     );
     std::fs::write(
@@ -1209,7 +1227,7 @@ fn doctor_reports_the_account_login_and_prices() {
     .unwrap();
     let out = stdout_of(&env, &["doctor"]);
     assert!(
-        out.contains("  Prices:      Anthropic's 2026-10-10, with your prices.toml\n"),
+        out.contains("  Prices:      Anthropic's 2026-12-22, with your prices.toml\n"),
         "{out}"
     );
     env.write_claude_json("{broken");
@@ -1407,7 +1425,7 @@ fn a_skipped_desktop_file_is_named_on_stderr_and_counted_by_doctor() {
     let doctor = stdout_of(&env, &["doctor"]);
     assert!(
         doctor.contains(&format!(
-            "  Prices:      Anthropic's 2026-10-10\n  Desktop:     {} · 2 session files · 1 skipped\n",
+            "  Prices:      Anthropic's 2026-12-22\n  Desktop:     {} · 2 session files · 1 skipped\n",
             env.desktop_sessions().display()
         )),
         "{doctor}"
