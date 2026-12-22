@@ -796,13 +796,13 @@ mod tests {
         let finding = &ModelFit.evaluate(&fixture.ctx())[0];
         assert_eq!(
             finding.tip,
-            "use Sonnet\u{a0}5.5 for quick questions and small edits"
+            "use Sonnet\u{a0}5.6 for quick questions and small edits"
         );
         assert_eq!(
             finding.evidence,
             [
                 "2\u{a0}sessions of quick tasks ran on Opus\u{a0}5.5",
-                "The same tokens on Sonnet\u{a0}5.5 would cost $1.80 instead of $3.60",
+                "The same tokens on Sonnet\u{a0}5.6 would cost $1.80 instead of $3.60",
                 "40\u{a0}of 40\u{a0}requests at high effort",
             ]
         );

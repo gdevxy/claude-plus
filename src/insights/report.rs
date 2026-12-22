@@ -1073,10 +1073,10 @@ mod tests {
         assert_eq!(rules, [RuleId::SubagentModelFit]);
         assert_eq!(
             typed.findings[0].tip,
-            "run Explore subagents on Sonnet\u{a0}5.5"
+            "run Explore subagents on Sonnet\u{a0}5.6"
         );
         let untyped = report_for(&account_store(None, &[]), "s1");
-        assert_eq!(untyped.findings[0].tip, "run subagents on Sonnet\u{a0}5.5");
+        assert_eq!(untyped.findings[0].tip, "run subagents on Sonnet\u{a0}5.6");
     }
 
     #[test]

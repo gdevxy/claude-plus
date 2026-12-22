@@ -8,17 +8,17 @@ use crate::transcript::TokenCounts;
 pub const RECENT: usize = 10;
 pub const WARM_READ_SHARE: f64 = 0.9;
 const ALTERNATIVES: &[(&str, &str)] = &[
-    ("opus", "claude-sonnet-5-5"),
-    ("fable", "claude-opus-5-5"),
-    ("mythos", "claude-opus-5-5"),
+    ("opus", "claude-sonnet-5-6"),
+    ("fable", "claude-opus-5-6"),
+    ("mythos", "claude-opus-5-6"),
     ("sonnet", "claude-haiku-5-5"),
-    ("haiku", "claude-sonnet-5-5"),
+    ("haiku", "claude-sonnet-5-6"),
 ];
 const FAMILIES: &[&str] = &["opus", "sonnet", "haiku", "fable", "mythos"];
 const LINEUP: &[&str] = &[
-    "claude-fable-5-1",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "claude-haiku-5-5",
 ];
 const TIERS: &[&str] = &["mythos", "fable", "opus", "sonnet", "haiku"];
@@ -201,7 +201,7 @@ mod tests {
         assert!(close(forecast.warm_pct_5h.unwrap(), warm * 0.5));
         assert!(close(forecast.cold_pct_5h.unwrap(), cold * 0.5));
         let sonnet = &forecast.lineup[2];
-        assert_eq!(sonnet.model, "claude-sonnet-5-5");
+        assert_eq!(sonnet.model, "claude-sonnet-5-6");
         assert!(close(
             sonnet.cold_usd,
             ((46_000.0 + 2_030.0) * 4.0 + 600.0 * 10.0) / 1e6
@@ -269,9 +269,9 @@ mod tests {
         assert_eq!(family("claude-opus-5-5-20261001"), "opus");
         assert_eq!(family("claude-haiku-4-5[1m]"), "haiku");
         assert_eq!(family("claude-mystery-9"), "other");
-        assert_eq!(alternative_for("claude-fable-5-1"), Some("claude-opus-5-5"));
+        assert_eq!(alternative_for("claude-fable-5-2"), Some("claude-opus-5-6"));
         assert_eq!(
-            alternative_for("claude-sonnet-5-5"),
+            alternative_for("claude-sonnet-5-6"),
             Some("claude-haiku-5-5")
         );
         assert_eq!(alternative_for("claude-mystery-9"), None);
@@ -280,30 +280,30 @@ mod tests {
     #[test]
     fn the_lineup_runs_down_the_tiers_with_the_current_model_in_its_family_slot() {
         assert_eq!(
-            lineup("claude-sonnet-5-5"),
+            lineup("claude-sonnet-5-6"),
             [
-                "claude-fable-5-1",
-                "claude-opus-5-5",
-                "claude-sonnet-5-5",
+                "claude-fable-5-2",
+                "claude-opus-5-6",
+                "claude-sonnet-5-6",
                 "claude-haiku-5-5"
             ]
         );
         assert_eq!(
             lineup("claude-opus-4-7"),
             [
-                "claude-fable-5-1",
+                "claude-fable-5-2",
                 "claude-opus-4-7",
-                "claude-sonnet-5-5",
+                "claude-sonnet-5-6",
                 "claude-haiku-5-5"
             ]
         );
         assert_eq!(
-            lineup("claude-mythos-5-1"),
+            lineup("claude-mythos-5-2"),
             [
-                "claude-mythos-5-1",
-                "claude-fable-5-1",
-                "claude-opus-5-5",
-                "claude-sonnet-5-5",
+                "claude-mythos-5-2",
+                "claude-fable-5-2",
+                "claude-opus-5-6",
+                "claude-sonnet-5-6",
                 "claude-haiku-5-5"
             ]
         );

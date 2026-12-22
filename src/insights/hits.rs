@@ -195,7 +195,7 @@ mod tests {
         assert_eq!(finding.rule, RuleId::LimitHits);
         assert_eq!(
             finding.tip,
-            "run subagents on Sonnet\u{a0}5.5 so your limits last"
+            "run subagents on Sonnet\u{a0}5.6 so your limits last"
         );
         assert_eq!(finding.saving_usd, None);
         assert_eq!(finding.confidence, Confidence::Medium);
@@ -238,7 +238,7 @@ mod tests {
         let finding = &LimitHits.evaluate(&fixture.ctx())[0];
         assert_eq!(
             finding.tip,
-            "move routine work to Sonnet\u{a0}5.5 so your limits last"
+            "move routine work to Sonnet\u{a0}5.6 so your limits last"
         );
         assert_eq!(
             finding.evidence[0],
@@ -267,7 +267,7 @@ mod tests {
         let finding = &LimitHits.evaluate(&fixture.ctx())[0];
         assert_eq!(
             finding.tip,
-            "move routine work to Sonnet\u{a0}5.5 so your limits last"
+            "move routine work to Sonnet\u{a0}5.6 so your limits last"
         );
         assert_eq!(
             finding.evidence[1..],
@@ -299,7 +299,7 @@ mod tests {
         let finding = &LimitHits.evaluate(&fixture.ctx())[0];
         assert_eq!(
             finding.tip,
-            "run subagents on Opus\u{a0}5.5 so your limits last"
+            "run subagents on Opus\u{a0}5.6 so your limits last"
         );
         assert_eq!(
             finding.evidence[1],

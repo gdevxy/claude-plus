@@ -124,7 +124,29 @@ impl<'a> Ingestor<'a> {
         on_file: &mut dyn FnMut(usize, usize),
     ) -> Result<IngestReport> {
         let files = discover(projects_dir)?;
-        self.ingest_listed(&files, on_file)
+        let mut report = self.price_newly_known_models()?;
+        report.add(&self.ingest_listed(&files, on_file)?);
+        Ok(report)
+    }
+
+    fn price_newly_known_models(&mut self) -> Result<IngestReport> {
+        let mut report = IngestReport::default();
+        let mut models = BTreeSet::new();
+        for (model, session_id) in self.store.unpriced_sessions()? {
+            if self.prices.knows(&model) {
+                models.insert(model);
+                report.sessions_touched.insert(session_id);
+            }
+        }
+        if models.is_empty() {
+            return Ok(report);
+        }
+        let models: Vec<String> = models.into_iter().collect();
+        let mut writer = self.store.writer()?;
+        writer.price_unpriced_requests(self.prices, &models)?;
+        reconcile_touched(&mut writer, self.prices, &mut report);
+        writer.commit()?;
+        Ok(report)
     }
 
     pub(crate) fn ingest_listed(
@@ -1283,6 +1305,55 @@ mod tests {
             store.unpriced_models().unwrap(),
             vec![("claude-future-9".to_string(), 1)]
         );
+    }
+
+    #[test]
+    fn a_newly_known_model_prices_its_stored_requests_and_adjustments_only() {
+        let fx = Fixture::new();
+        let line =
+            |request, model| assistant("s1", request, "2026-10-01T10:00:00Z", model, OPUS_USAGE);
+        let counter = r#"{"type":"cost-state","sessionId":"s1","totalCostUSD":1,"modelUsage":{"claude-future-9":{"inputTokens":1000010,"outputTokens":1000,"cacheReadInputTokens":20000,"cacheCreationInputTokens":5000}}}"#;
+        fx.write(
+            "-w-proj/s1.jsonl",
+            &format!(
+                "{}\n{}\n{}\n{counter}\n",
+                line("r1", "claude-future-9"),
+                line("r2", "claude-opus-5-5"),
+                line("r3", "claude-mystery-9"),
+            ),
+        );
+        let mut store = Store::open_in_memory().unwrap();
+        fx.run(&mut store);
+        let before = store.totals().unwrap();
+        assert_eq!((before.unpriced_requests, before.reconciled_usd), (2, 0.0));
+
+        let prices = PriceTable::bundled().merged_with(
+            PriceTable::from_toml(
+                "[models.claude-future-9]\ninput = 1\noutput = 0\ncache_read = 0\n[models.claude-opus-5-5]\ninput = 900\noutput = 900\ncache_read = 900\n",
+            )
+            .unwrap(),
+        );
+        let report = Ingestor::new(&mut store, &prices)
+            .ingest_all(&fx.projects, &mut |_, _| {})
+            .unwrap();
+        assert!(report.sessions_touched.contains("s1"));
+        let after = store.totals().unwrap();
+        assert!((after.reconciled_usd - 1.0).abs() < 1e-9, "{after:?}");
+        let requests = after.priced_cost_usd - after.reconciled_usd;
+        let future = (10.0 + 5000.0 * 2.0) / 1e6;
+        assert!(
+            (requests - before.priced_cost_usd - future).abs() < 1e-9,
+            "{after:?}"
+        );
+        assert_eq!(
+            store.unpriced_models().unwrap(),
+            vec![("claude-mystery-9".to_string(), 1)]
+        );
+
+        let again = Ingestor::new(&mut store, &prices)
+            .ingest_all(&fx.projects, &mut |_, _| {})
+            .unwrap();
+        assert!(again.sessions_touched.is_empty());
     }
 
     #[test]

@@ -125,14 +125,15 @@ Prices default to Anthropic's own.
 An optional `~/.claude-plus/prices.toml` (or `$CLAUDE_PLUS_HOME/prices.toml`) overrides them, and it needs only the models whose prices differ, for example:
 
 ```toml
-[models.claude-opus-5-5]
+[models.claude-opus-5-6]
 input = 3
 output = 15
 cache_read = 0.15
 ```
 
-The daemon reads `prices.toml` when it starts, and costs already stored keep the price they were imported with.
-After editing it, run `claude-plus daemon stop` and then `claude-plus reindex`; the next Claude Code session restarts the daemon with the new prices.
+The daemon reads `prices.toml` when it starts: after editing it, run `claude-plus daemon stop`, and the next Claude Code session restarts the daemon with the new prices.
+Costs already stored keep the price they were imported with; to apply the new prices to them too, run `claude-plus reindex` after stopping the daemon.
+Requests stored without a price, because their model was unknown, need no reindex: they get one on the next import once an upgrade or your `prices.toml` adds that model.
 
 ## Upgrade
 

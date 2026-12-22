@@ -178,15 +178,15 @@ mod tests {
         assert_eq!(findings.len(), 1);
         let finding = &findings[0];
         assert_eq!(finding.rule, RuleId::SubagentModelFit);
-        assert_eq!(finding.tip, "run Explore subagents on Sonnet\u{a0}5.5");
+        assert_eq!(finding.tip, "run Explore subagents on Sonnet\u{a0}5.6");
         assert_eq!(finding.confidence, Confidence::Medium);
         close(finding.saving_usd, (0.63 + 0.11 + 0.02) / 2.0);
         assert_eq!(
             finding.evidence,
             [
-                "Explore: 2\u{a0}runs on Opus\u{a0}5.5 cost $1.26, $0.63 on Sonnet\u{a0}5.5",
-                "reviewer: 1\u{a0}run on Opus\u{a0}5.5 cost $0.22, $0.11 on Sonnet\u{a0}5.5",
-                "untyped: 1\u{a0}run on Opus\u{a0}5.5 cost $0.04, $0.02 on Sonnet\u{a0}5.5",
+                "Explore: 2\u{a0}runs on Opus\u{a0}5.5 cost $1.26, $0.63 on Sonnet\u{a0}5.6",
+                "reviewer: 1\u{a0}run on Opus\u{a0}5.5 cost $0.22, $0.11 on Sonnet\u{a0}5.6",
+                "untyped: 1\u{a0}run on Opus\u{a0}5.5 cost $0.04, $0.02 on Sonnet\u{a0}5.6",
                 "Subagents drew 80% of your spend",
             ]
         );
@@ -205,13 +205,13 @@ mod tests {
         let finding = &SubagentModelFit.evaluate(&fixture.ctx())[0];
         assert_eq!(
             finding.tip,
-            "run general-purpose subagents on Sonnet\u{a0}5.5"
+            "run general-purpose subagents on Sonnet\u{a0}5.6"
         );
         assert_eq!(finding.confidence, Confidence::Low);
         let mut untyped = Fixture::new();
         untyped.push_agent("a9", SINCE, OPUS, counts(100_000, 0, 0, 1_000));
         let finding = &SubagentModelFit.evaluate(&untyped.ctx())[0];
-        assert_eq!(finding.tip, "run subagents on Sonnet\u{a0}5.5");
+        assert_eq!(finding.tip, "run subagents on Sonnet\u{a0}5.6");
         assert_eq!(finding.confidence, Confidence::Low);
     }
 
@@ -234,14 +234,14 @@ mod tests {
         fixture.requests.last_mut().unwrap().point.is_sidechain = true;
         fixture.request("s1", SINCE + 60, OPUS, input);
         let finding = &SubagentModelFit.evaluate(&fixture.ctx())[0];
-        assert_eq!(finding.tip, "run reviewer subagents on Opus\u{a0}5.5");
+        assert_eq!(finding.tip, "run reviewer subagents on Opus\u{a0}5.6");
         assert_eq!(finding.confidence, Confidence::Low);
         close(finding.saving_usd, (0.8 + 0.4) / 2.0);
         assert_eq!(
             finding.evidence,
             [
                 "reviewer: 2\u{a0}runs cost $1.40, $0.60 on cheaper models",
-                "Explore: 1\u{a0}run on Opus\u{a0}5.5 cost $0.80, $0.40 on Sonnet\u{a0}5.5",
+                "Explore: 1\u{a0}run on Opus\u{a0}5.5 cost $0.80, $0.40 on Sonnet\u{a0}5.6",
                 "Subagents drew 94% of your spend",
             ]
         );
